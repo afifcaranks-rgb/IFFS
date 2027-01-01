@@ -1,0 +1,20 @@
+name: Render IFFS 3D tunnel intro
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'assets/cinematic/**'
+      - '.github/workflows/render-iffs.yml'
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
+      - name: Render cinematic intro
+        run: blender -b -t 2 --python assets/cinematic/render_tunnel.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IFFS-3D-Tunnel-Render
+          path: output/
