@@ -20,7 +20,8 @@ public class MainActivity extends Activity {
 
     class IffsView extends View {
         private final Paint p = new Paint(3);
-        private String screen = "menu";
+        private String screen = "intro";
+        private long introStart = System.currentTimeMillis();
         private float px = 0.5f, py = 0.55f;
         private float joyX, joyY, joyBaseX, joyBaseY;
         private boolean joyActive = false;
@@ -44,10 +45,42 @@ public class MainActivity extends Activity {
             super.onDraw(c);
             float w=getWidth(), h=getHeight();
             c.drawColor(Color.rgb(7,15,25));
-            if (screen.equals("menu")) drawMenu(c,w,h);
+            if (screen.equals("intro")) drawIntro(c,w,h);
+            else if (screen.equals("menu")) drawMenu(c,w,h);
             else if (screen.equals("settings")) drawSettings(c,w,h);
             else if (screen.equals("controls")) drawControls(c,w,h);
             else drawMatch(c,w,h);
+        }
+
+        private void drawIntro(Canvas c,float w,float h) {
+            float t=(System.currentTimeMillis()-introStart)/1000f;
+            if(t>=4.5f){screen="menu";invalidate();return;}
+            c.drawColor(Color.rgb(3,10,17));
+            p.setShader(new android.graphics.LinearGradient(0,h*.2f,0,h,Color.rgb(12,30,42),Color.rgb(8,90,48),android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0,h*.2f,w,h,p);p.setShader(null);
+            // Stadium stands and floodlights
+            p.setColor(Color.rgb(18,35,48));c.drawRect(0,h*.16f,w,h*.52f,p);
+            for(int i=0;i<95;i++){float x=(i%19)*w/19f+w/38f;float y=h*.23f+(i/19)*h*.055f;
+                p.setColor(i%3==0?Color.rgb(235,75,55):(i%3==1?Color.rgb(235,235,225):Color.rgb(45,145,220)));
+                c.drawCircle(x,y,h*.008f,p);c.drawRect(x-h*.005f,y+h*.008f,x+h*.005f,y+h*.03f,p);}
+            p.setColor(Color.WHITE);c.drawCircle(w*.12f,h*.12f,h*.035f,p);c.drawCircle(w*.88f,h*.12f,h*.035f,p);
+            // Tunnel opening
+            p.setColor(Color.rgb(5,12,18));c.drawRoundRect(w*.34f,h*.13f,w*.66f,h*.72f,30,30,p);
+            p.setColor(Color.rgb(28,42,49));c.drawRoundRect(w*.38f,h*.18f,w*.62f,h*.7f,20,20,p);
+            p.setColor(Color.rgb(13,24,30));c.drawRect(w*.42f,h*.22f,w*.58f,h*.68f,p);
+            // Player walks out of tunnel
+            float progress=Math.min(1f,t/3.5f), y=h*(.48f+progress*.22f), x=w*.5f;
+            p.setColor(Color.rgb(22,27,35));c.drawOval(x-w*.035f,y+h*.13f,x+w*.035f,y+h*.16f,p);
+            p.setColor(Color.rgb(245,245,238));c.drawRoundRect(x-w*.025f,y-h*.02f,x+w*.025f,y+h*.09f,8,8,p);
+            p.setColor(Color.rgb(35,45,65));c.drawRect(x-w*.02f,y+h*.08f,x-w*.003f,y+h*.15f,p);c.drawRect(x+w*.003f,y+h*.08f,x+w*.02f,y+h*.15f,p);
+            p.setColor(Color.rgb(185,125,85));c.drawCircle(x,y-h*.045f,h*.022f,p);
+            p.setColor(Color.rgb(25,20,18));c.drawArc(x-h*.022f,y-h*.07f,x+h*.022f,y-h*.025f,180,180,true,p);
+            float alpha=Math.min(1f,t/1.2f);
+            p.setColor(Color.argb((int)(255*alpha),255,255,255));
+            text(c,"IFFS",w*.5f,h*.86f,h*.12f,Color.WHITE,true);
+            text(c,"THE GAME STARTS HERE",w*.5f,h*.92f,h*.027f,Color.rgb(185,220,202),true);
+            text(c,"TAP TO SKIP",w*.5f,h*.975f,h*.02f,Color.LTGRAY,false);
+            postInvalidateDelayed(33);
         }
 
         private void drawMenu(Canvas c,float w,float h) {
@@ -103,7 +136,8 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(MotionEvent e) {
             float x=e.getX(),y=e.getY(),w=getWidth(),h=getHeight();
             if(e.getAction()==MotionEvent.ACTION_DOWN) {
-                if(screen.equals("menu")) {
+                if(screen.equals("intro")) {screen="menu";}
+                else if(screen.equals("menu")) {
                     if(play.contains(x,y)){screen="match";status="MATCH STARTED";}
                     else if(settings.contains(x,y))screen="settings";
                     else if(controls.contains(x,y))screen="controls";
