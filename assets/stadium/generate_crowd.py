@@ -9,8 +9,6 @@ import random
 from mathutils import Vector
 
 random.seed(27)
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.object.delete(use_global=False)
 
 def mat(name, color, roughness=0.9):
     m = bpy.data.materials.new(name)
