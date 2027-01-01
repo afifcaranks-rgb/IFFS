@@ -74,7 +74,7 @@ ld=bpy.data.lights.new('Exit backlight','AREA'); ld.energy=1800; ld.shape='DISK'
 lo=bpy.data.objects.new('Exit backlight',ld); s.collection.objects.link(lo); lo.location=(0,9,3.8); track(lo,(0,0,1))
 s.view_settings.view_transform='AgX'
 s.render.image_settings.file_format='FFMPEG'; s.render.ffmpeg.format='MPEG4'; s.render.ffmpeg.codec='H264'
-out=Path('/github/workspace/output'); out.mkdir(parents=True,exist_ok=True)
+out=Path.cwd()/'output'; out.mkdir(parents=True,exist_ok=True)
 s.render.filepath=str(out/'IFFS-player-tunnel.mp4')
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'IFFS-tunnel-scene.blend'))
 bpy.ops.wm.obj_export(filepath=str(out/'IFFS-player.obj'), export_selected_objects=False)
