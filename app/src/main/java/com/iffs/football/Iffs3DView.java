@@ -46,6 +46,7 @@ public class Iffs3DView extends GLSurfaceView {
         private int program,pos,color,light;
         private FloatBuffer cube;
         private float playerX=0,playerZ=4,ballX=.35f,ballZ=3.3f,ballVX=0,ballVZ=0;
+        private float keeperX=0,refereeX=7f;
         private long last=System.nanoTime();
         private int score=0;
         private static final float[] V={
@@ -73,7 +74,10 @@ public class Iffs3DView extends GLSurfaceView {
             float dt=Math.min(.05f,(System.nanoTime()-last)/1e9f);last=System.nanoTime();
             ballX+=ballVX*dt;ballZ+=ballVZ*dt;ballVX*=.985f;ballVZ*=.985f;
             if(Math.abs(ballX)>10){ballX=Math.signum(ballX)*10;ballVX*=-.5f;}
-            if(ballZ< -18){score++;ballZ=2;ballX=0;ballVZ=0;}
+            if(ballZ < -18 && ballZ > -22 && Math.abs(ballX-keeperX)<1.65f){
+                ballZ=-17.2f; ballVZ=5.5f; ballVX=(ballX-keeperX)*2.2f;
+            }
+            if(ballZ< -22){score++;ballZ=2;ballX=0;ballVZ=0;}
             Matrix.setLookAtM(view,0,playerX*.25f,10,playerZ+12,playerX*.1f,0,-5,0,1,0);
             Matrix.multiplyMM(vp,0,proj,0,view,0);
             // Stadium, pitch and markings
@@ -87,9 +91,17 @@ public class Iffs3DView extends GLSurfaceView {
             draw(0,.05f,-5, .12f,.025f,38,1,1,1);
             draw(-5,.05f,12, .12f,.025f,10,1,1,1);draw(5,.05f,12,.12f,.025f,10,1,1,1);
             draw(-5,.05f,-22,.12f,.025f,10,1,1,1);draw(5,.05f,-22,.12f,.025f,10,1,1,1);
-            // Goals
+            // Goals and visible net
             goal(0,-22);
-            // Players and ball
+            for(int i=0;i<=8;i++){float nx=-3f+i*.75f;draw(nx,.8f,-21.75f,.018f,1.55f,.018f,.82f,.88f,.9f);}
+            for(int j=0;j<=4;j++){float ny=.15f+j*.36f;draw(0,ny,-21.75f,3f,.018f,.018f,.82f,.88f,.9f);}
+            // Goalkeeper AI follows the ball near the penalty area.
+            if(ballZ < -9f) keeperX += (Math.max(-2.45f,Math.min(2.45f,ballX))-keeperX)*Math.min(1f,dt*3.2f);
+            else keeperX += (0-keeperX)*Math.min(1f,dt*1.4f);
+            human(keeperX,-20.7f,.9f,.12f,.12f);
+            // Referee uses a yellow shirt.
+            human(refereeX,-2f,.95f,.72f,.08f);
+            // Outfield players and controlled player.
             human(playerX,playerZ,0.12f,.35f,.9f);
             human(-2,-3,.8f,.15f,.18f);human(2,-7,.8f,.15f,.18f);human(-3,-14,.8f,.15f,.18f);
             draw(ballX,.22f,ballZ,.38f,.38f,.38f,.98f,.98f,.94f);
