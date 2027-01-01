@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
             if(e.getAction()==MotionEvent.ACTION_DOWN) {
                 if(screen.equals("intro")) {screen="menu";}
                 else if(screen.equals("menu")) {
-                    if(play.contains(x,y)){setContentView(new Iffs3DView(MainActivity.this));return;}
+                    if(play.contains(x,y)){setContentView(new Iffs3DView(MainActivity.this));return true;}
                     else if(settings.contains(x,y))screen="settings";
                     else if(controls.contains(x,y))screen="controls";
                 } else if(screen.equals("settings")) {
