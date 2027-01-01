@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
         setContentView(new IffsView());
     }
 
-    static class IffsView extends View {
+    class IffsView extends View {
         private final Paint p = new Paint(3);
         private String screen = "menu";
         private float px = 0.5f, py = 0.55f;
