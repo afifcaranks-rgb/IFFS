@@ -1,81 +1,152 @@
-import bpy, math
+import bpy, math, random
 from mathutils import Vector
 from pathlib import Path
 
-bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+# IFFS stadium tunnel-to-pitch cinematic, compatible with Blender 4/5
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene
-s.render.engine='BLENDER_EEVEE_NEXT'
-s.render.resolution_x=1280; s.render.resolution_y=720; s.render.resolution_percentage=100
-s.render.fps=30; s.frame_end=180
-s.world.color=(0.025,0.025,0.025)
-def mat(name,color,metal=0,rough=.6):
+engines=set(e.identifier for e in s.render.bl_rna.properties['engine'].enum_items)
+s.render.engine='BLENDER_EEVEE' if 'BLENDER_EEVEE' in engines else 'CYCLES'
+s.render.resolution_x=1280
+s.render.resolution_y=720
+s.render.resolution_percentage=100
+s.render.fps=30
+s.frame_start=1
+s.frame_end=180
+s.world.color=(0.025,0.035,0.055)
+
+def mat(name,color,rough=.65,metal=0):
  m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
- p=m.node_tree.nodes.get('Principled BSDF'); p.inputs['Base Color'].default_value=(*color,1); p.inputs['Metallic'].default_value=metal; p.inputs['Roughness'].default_value=rough
+ p=m.node_tree.nodes.get('Principled BSDF')
+ p.inputs['Base Color'].default_value=(*color,1); p.inputs['Roughness'].default_value=rough; p.inputs['Metallic'].default_value=metal
  return m
-skin=mat('Warm skin',(0.48,.22,.12)); shirt=mat('IFFS white jersey',(.82,.86,.9)); shorts=mat('Deep navy shorts',(.018,.035,.075)); socks=mat('White socks',(.8,.83,.86)); boots=mat('Boots',(.025,.04,.06),.25); hair=mat('Dark hair',(.018,.012,.009)); ballmat=mat('Football ivory',(.9,.9,.84),0,.28); black=mat('Ball panels',(.015,.02,.025)); concrete=mat('Tunnel concrete',(.07,.085,.1)); floor=mat('Tunnel floor',(.12,.14,.15))
-def cube(name,loc,scale,ma,bev=.08):
- bpy.ops.mesh.primitive_cube_add(size=1, location=loc); o=bpy.context.object; o.name=name; o.dimensions=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma)
- if bev: mod=o.modifiers.new('Soft edges','BEVEL'); mod.width=bev; mod.segments=3
+def cube(name,loc,scale,ma,bevel=0):
+ bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=name
+ o.dimensions=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma)
+ if bevel:
+  b=o.modifiers.new('Rounded edges','BEVEL'); b.width=bevel; b.segments=2
  return o
-def uv(name,loc,scale,ma):
- bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=20, location=loc); o=bpy.context.object; o.name=name; o.scale=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma); bpy.ops.object.shade_smooth(); return o
-# tunnel
-cube('Ground',(0,0,-.18),(8,24,.35),floor,0)
-for x in [-3.7,3.7]: cube('Tunnel wall',(x,0,2.2),(.35,24,4.5),concrete)
-cube('Ceiling',(0,0,4.45),(7.7,24,.35),concrete)
-# ceiling lights
-for y in [-8,-3,2,7]:
- l=bpy.data.lights.new('Tunnel strip','AREA'); l.energy=650; l.shape='RECTANGLE'; l.size=3; l.size_y=.5
- ob=bpy.data.objects.new('Ceiling light',l); s.collection.objects.link(ob); ob.location=(0,y,4.15)
-# exit portal glow
-cube('Bright stadium exit',(0,10,2.1),(6.8,.18,4.2),mat('Exit glow',(.6,.75,1)),0)
-# player assembled mesh parts with simple articulated limbs
+def sphere(name,loc,scale,ma):
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,location=loc); o=bpy.context.object; o.name=name; o.scale=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(ma); return o
+def line(name,a,b,width,ma):
+ mid=(Vector(a)+Vector(b))/2; d=Vector(b)-Vector(a)
+ o=cube(name,mid,(width,width,d.length),ma,0); o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); return o
+
+white=mat('Pitch markings',(.92,.95,.92))
+grass=mat('Natural stadium grass',(.035,.22,.075))
+grass2=mat('Alternate grass',(.045,.28,.09))
+dark=mat('Tunnel concrete',(.045,.06,.075))
+floor=mat('Tunnel floor',(.12,.14,.16))
+skin=mat('Player skin',(.48,.22,.12))
+jersey=mat('IFFS white jersey',(.88,.9,.92))
+shorts=mat('Navy shorts',(.015,.035,.08))
+socks=mat('White socks',(.8,.84,.88))
+boots=mat('Boots',(.018,.025,.035),.3)
+hair=mat('Dark hair',(.018,.012,.009))
+ballwhite=mat('Football ivory',(.94,.94,.86),.28)
+ballblack=mat('Football panels',(.012,.018,.025))
+seat=mat('Stadium seats',(.025,.06,.12))
+colors=[mat('Crowd shirt '+str(i),c) for i,c in enumerate([(.8,.08,.04),(.95,.75,.12),(.05,.25,.8),(.1,.55,.25),(.85,.85,.85),(.25,.08,.35)])]
+
+# Tunnel structure
+cube('Tunnel floor',(0,0,-.2),(8,25,.4),floor)
+for x in (-3.8,3.8): cube('Tunnel side wall',(x,0,2.3),(.35,25,4.7),dark)
+cube('Tunnel roof',(0,0,4.65),(7.8,25,.35),dark)
+for y in (-8,-3,2,7):
+ l=bpy.data.lights.new('Tunnel ceiling panel','AREA'); l.energy=520; l.shape='RECTANGLE'; l.size=2.8; l.size_y=.5
+ ob=bpy.data.objects.new('Tunnel ceiling panel',l); s.collection.objects.link(ob); ob.location=(0,y,4.35)
+
+# Pitch begins beyond tunnel exit, with alternating turf strips and regulation-style markings
+cube('Main pitch',(0,39,-.05),(54,58,.18),grass,0)
+for i in range(10):
+ cube('Mown grass stripe',(0,13+i*5.5,.055),(53,2.75,.02),grass2,0)
+# boundaries and halfway line
+for x in (-25,25): line('Touchline',(x,11,.08),(x,67,.08),.11,white)
+for y in (11,67): line('Goal line',(-25,y,.08),(25,y,.08),.11,white)
+line('Halfway line',(-25,39,.09),(25,39,.09),.11,white)
+# centre circle
+bpy.ops.mesh.primitive_torus_add(major_radius=9.15,minor_radius=.055,major_segments=96,minor_segments=8,location=(0,39,.12))
+bpy.context.object.name='Centre circle'; bpy.context.object.data.materials.append(white)
+sphere('Centre spot',(0,39,.13),(.13,.13,.04),white)
+# penalty boxes at far end
+for yy,sgn in [(11,1),(67,-1)]:
+ y2=yy+sgn*16.5
+ line('Penalty box left',(-20,y2,.1),(-20,yy,.1),.1,white)
+ line('Penalty box right',(20,y2,.1),(20,yy,.1),.1,white)
+ line('Penalty box top',(-20,y2,.1),(20,y2,.1),.1,white)
+# goals
+for yy in (11,67):
+ for x in (-3.66,3.66): line('Goal post',(x,yy,.1),(x,yy,2.45),.16,white)
+ line('Goal crossbar',(-3.66,yy,2.45),(3.66,yy,2.45),.16,white)
+
+# Grandstands with flat 2D billboard spectators, intentionally crowd-like and dense
+for side in (-1,1):
+ xbase=side*30
+ for row in range(12):
+  x=xbase+side*row*.82
+  z=1.1+row*.42
+  cube('Stand terrace',(x,39,z),(1.0,57,.35),seat,.04)
+  for j in range(92):
+   y=11.5+j*.60+random.uniform(-.12,.12)
+   # flat spectator: body panel, head dot, seated lower panel
+   shirtmat=random.choice(colors)
+   sphere('Flat crowd head',(x,y,z+.48),(.13,.055,.13),skin)
+   cube('Flat crowd torso',(x,y,z+.19),(.22,.09,.42),shirtmat,.025)
+   cube('Flat crowd seat',(x,y,z-.03),(.24,.11,.12),shorts,.02)
+# end stand in distance
+for row in range(8):
+ z=1+row*.42
+ for j in range(70):
+  x=-22+j*.64
+  y=71+row*.65
+  sphere('End stand crowd head',(x,y,z+.48),(.12,.055,.12),skin)
+  cube('End stand crowd body',(x,y,z+.18),(.21,.09,.4),random.choice(colors),.02)
+
+# Player, assembled as simple stylized 3D figure
+root=bpy.data.objects.new('IFFS Player Root',None); s.collection.objects.link(root)
 parts=[]
-def part(name,loc,scale,ma):
- o=uv(name,loc,scale,ma); parts.append(o); return o
-# coordinates player center starts y=-6
-root= bpy.data.objects.new('IFFS Player Root',None); s.collection.objects.link(root)
-def parent(o,loc):
- o.parent=root; o.location=loc
-# local player faces +Y
-parent(part('Torso',(0,0,0),(0.48,.28,.68),shirt),(0,0,1.85))
-parent(part('Head',(0,0,0),(.29,.29,.34),skin),(0,0,2.75))
-parent(part('Hair',(0,0,0),(.3,.3,.17),hair),(0,-.015,2.98))
-for side in [-1,1]:
- parent(part('Shorts',(0,0,0),(.27,.22,.3),shorts),(side*.22,0,1.15))
- parent(part('Leg',(0,0,0),(.14,.16,.55),skin),(side*.22,0,.63))
- parent(part('Sock',(0,0,0),(.15,.17,.28),socks),(side*.22,.015,.28))
- parent(part('Boot',(0,0,0),(.16,.29,.12),boots),(side*.22,.12,.09))
- parent(part('Arm',(0,0,0),(.14,.15,.48),skin),(side*.58,0,1.9))
- parent(part('Sleeve',(0,0,0),(.19,.2,.25),shirt),(side*.49,0,2.15))
-# ball with black panel patches
-ball=uv('IFFS Match Ball',(0,-4.9,.35),(.23,.23,.23),ballmat)
-for i in range(5):
- a=i*2*math.pi/5
- p=uv('Ball dark panel',(0,0,0),(.075,.012,.07),black); p.parent=ball; p.location=(.18*math.cos(a),.18*math.sin(a),.03)
-# animate root walk forward
+def player_part(name,loc,scale,ma):
+ o=sphere(name,(0,0,0),scale,ma); o.parent=root; o.location=loc; parts.append(o); return o
+player_part('Player torso',(0,0,1.85),(.48,.28,.68),jersey)
+player_part('Player head',(0,0,2.75),(.29,.29,.34),skin)
+player_part('Player hair',(0,-.015,2.98),(.3,.3,.17),hair)
+for side in (-1,1):
+ player_part('Player shorts',(side*.22,0,1.15),(.27,.22,.3),shorts)
+ player_part('Player leg',(side*.22,0,.63),(.14,.16,.55),skin)
+ player_part('Player sock',(side*.22,.015,.28),(.15,.17,.28),socks)
+ player_part('Player boot',(side*.22,.12,.09),(.16,.29,.12),boots)
+ player_part('Player arm',(side*.58,0,1.9),(.14,.15,.48),skin)
+ player_part('Player sleeve',(side*.49,0,2.15),(.19,.2,.25),jersey)
 root.location=(0,-6,0)
-for f,y in [(1,-6),(60,-1),(120,5),(180,9)]:
+for f,y in [(1,-6),(60,-1),(120,7),(180,17)]:
  root.location.y=y; root.keyframe_insert(data_path='location',frame=f)
 for o in parts:
- if o.name=='Leg':
-  for f,ang in [(1,-.3),(16,.3),(31,-.3),(46,.3),(61,-.3)]:
-   o.rotation_euler.x=ang; o.keyframe_insert(data_path='rotation_euler',frame=f)
-# ball roll forward near player
-ball.location=(.65,-5,.25)
-for f,y in [(1,-5),(60,-.5),(120,5),(180,9)]:
- ball.location.y=y; ball.rotation_euler.x=(f-1)*.09; ball.keyframe_insert(data_path='location',frame=f); ball.keyframe_insert(data_path='rotation_euler',frame=f)
-# camera
-bpy.ops.object.camera_add(location=(0,-12,3.1)); cam=bpy.context.object; cam.name='Cinematic follow camera'; cam.data.lens=38; s.camera=cam
-def track(o,p): o.rotation_euler=(Vector(p)-o.location).to_track_quat('-Z','Y').to_euler()
-track(cam,(0,1,1.8))
-# lighting
-ld=bpy.data.lights.new('Exit backlight','AREA'); ld.energy=1800; ld.shape='DISK'; ld.size=5
-lo=bpy.data.objects.new('Exit backlight',ld); s.collection.objects.link(lo); lo.location=(0,9,3.8); track(lo,(0,0,1))
+ if o.name=='Player leg':
+  for f,a in [(1,-.22),(16,.22),(31,-.22),(46,.22),(61,-.22),(76,.22)]:
+   o.rotation_euler.x=a; o.keyframe_insert(data_path='rotation_euler',frame=f)
+
+# Ball rolling beside player
+ball=sphere('IFFS match ball',(.65,-5,.27),(.23,.23,.23),ballwhite)
+for i in range(5):
+ a=i*2*math.pi/5
+ p=sphere('Ball black panel',(0,0,0),(.075,.012,.07),ballblack); p.parent=ball; p.location=(.18*math.cos(a),.18*math.sin(a),.03)
+for f,y in [(1,-5),(60,0),(120,8),(180,18)]:
+ ball.location.y=y; ball.rotation_euler.x=(f-1)*.09
+ ball.keyframe_insert(data_path='location',frame=f); ball.keyframe_insert(data_path='rotation_euler',frame=f)
+
+# Camera tracks the tunnel exit and reveals the pitch and crowd
+bpy.ops.object.camera_add(location=(0,-13,3.0))
+cam=bpy.context.object; cam.name='IFFS tunnel stadium camera'; cam.data.lens=34; s.camera=cam
+cam.rotation_euler=(Vector((0,24,2.1))-cam.location).to_track_quat('-Z','Y').to_euler()
+# Stadium daylight plus tunnel exit backlight
+sun_data=bpy.data.lights.new('Stadium sun','SUN'); sun_data.energy=2.0
+sun=bpy.data.objects.new('Stadium sun',sun_data); s.collection.objects.link(sun); sun.rotation_euler=(math.radians(25),math.radians(-20),math.radians(-25))
+area_data=bpy.data.lights.new('Exit softbox','AREA'); area_data.energy=2200; area_data.shape='DISK'; area_data.size=10
+area=bpy.data.objects.new('Exit softbox',area_data); s.collection.objects.link(area); area.location=(0,13,12)
 s.view_settings.view_transform='AgX'
 s.render.image_settings.file_format='FFMPEG'; s.render.ffmpeg.format='MPEG4'; s.render.ffmpeg.codec='H264'
 out=Path.cwd()/'output'; out.mkdir(parents=True,exist_ok=True)
-s.render.filepath=str(out/'IFFS-player-tunnel.mp4')
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'IFFS-tunnel-scene.blend'))
-bpy.ops.wm.obj_export(filepath=str(out/'IFFS-player.obj'), export_selected_objects=False)
+s.render.filepath=str(out/'IFFS-Stadium-Crowd.mp4')
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'IFFS-Stadium-Crowd.blend'))
 bpy.ops.render.render(animation=True)
