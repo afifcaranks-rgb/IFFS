@@ -1,4 +1,4 @@
-name: Render IFFS 3D tunnel intro
+name: Render IFFS stadium crowd cinematic
 on:
   workflow_dispatch:
   push:
@@ -12,9 +12,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Blender and FFmpeg
         run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
-      - name: Render cinematic intro
+      - name: Render stadium crowd and pitch
         run: blender -b -t 2 --python assets/cinematic/render_tunnel.py
+      - name: Verify MP4 output
+        run: test -s output/IFFS-Stadium-Crowd.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: IFFS-3D-Tunnel-Render
+          name: IFFS-Stadium-Crowd-MP4
           path: output/
+          if-no-files-found: error
