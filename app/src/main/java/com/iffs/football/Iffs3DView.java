@@ -92,7 +92,7 @@ public class Iffs3DView extends GLSurfaceView {
             draw(-5,.05f,12, .12f,.025f,10,1,1,1);draw(5,.05f,12,.12f,.025f,10,1,1,1);
             draw(-5,.05f,-22,.12f,.025f,10,1,1,1);draw(5,.05f,-22,.12f,.025f,10,1,1,1);
             // Goals and visible net
-            goal(0,-22);
+            goal(-22f);
             for(int i=0;i<=8;i++){float nx=-3f+i*.75f;draw(nx,.8f,-21.75f,.018f,1.55f,.018f,.82f,.88f,.9f);}
             for(int j=0;j<=4;j++){float ny=.15f+j*.36f;draw(0,ny,-21.75f,3f,.018f,.018f,.82f,.88f,.9f);}
             // Goalkeeper AI follows the ball near the penalty area.
