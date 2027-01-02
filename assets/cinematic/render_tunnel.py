@@ -156,8 +156,9 @@ sun=bpy.data.objects.new('Stadium sun',sun_data); s.collection.objects.link(sun)
 area_data=bpy.data.lights.new('Exit softbox','AREA'); area_data.energy=2200; area_data.shape='DISK'; area_data.size=10
 area=bpy.data.objects.new('Exit softbox',area_data); s.collection.objects.link(area); area.location=(0,13,12)
 s.view_settings.view_transform='AgX'
-s.render.image_settings.file_format='FFMPEG'; s.render.ffmpeg.format='MPEG4'; s.render.ffmpeg.codec='H264'
+s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGB'
 out=Path.cwd()/'output'; out.mkdir(parents=True,exist_ok=True)
-s.render.filepath=str(out/'IFFS-Stadium-Crowd.mp4')
+frames=out/'frames'; frames.mkdir(parents=True,exist_ok=True)
+s.render.filepath=str(frames/'frame_')
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'IFFS-Stadium-Crowd.blend'))
 bpy.ops.render.render(animation=True)
