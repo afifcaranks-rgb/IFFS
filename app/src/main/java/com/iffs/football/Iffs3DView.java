@@ -78,11 +78,13 @@ public class Iffs3DView extends GLSurfaceView {
                 ballZ=-17.2f; ballVZ=5.5f; ballVX=(ballX-keeperX)*2.2f;
             }
             if(ballZ< -22){score++;ballZ=2;ballX=0;ballVZ=0;}
-            Matrix.setLookAtM(view,0,playerX*.25f,10,playerZ+12,playerX*.1f,0,-5,0,1,0);
+            Matrix.setLookAtM(view,0,playerX*.48f,8.2f,playerZ+10.5f,playerX*.30f,0,-8.5f,0,1,0);
             Matrix.multiplyMM(vp,0,proj,0,view,0);
             // Stadium, pitch and markings
             draw(0,-.35f,-5,24,.5f,42,.12f,.42f,.19f);
-            // Low side stands stay outside the touchlines so they cannot cover the pitch.\n            draw(-11.2f,.65f,-5,.65f,1.3f,38,.22f,.25f,.3f);\n            draw(11.2f,.65f,-5,.65f,1.3f,38,.22f,.25f,.3f);
+            // Low side stands stay outside the touchlines so they cannot cover the pitch.
+            draw(-11.2f,.65f,-5,.65f,1.3f,38,.22f,.25f,.3f);
+            draw(11.2f,.65f,-5,.65f,1.3f,38,.22f,.25f,.3f);
             draw(0,.01f,-5,20,.04f,38,.16f,.52f,.22f);
             draw(0,.04f,-5,20,.025f,.12f,1,1,1);
             draw(0,.04f,-5, .12f,.025f,38,1,1,1);
