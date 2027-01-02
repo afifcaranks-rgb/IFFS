@@ -10,8 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender and FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
+      - name: Install Blender, FFmpeg and EGL runtime
+        run: sudo apt-get update && sudo apt-get install -y blender ffmpeg libegl1
+      - name: Verify EGL runtime
+        run: ldconfig -p | grep 'libEGL.so.1'
       - name: Render stadium crowd and pitch
         run: blender -b -t 2 --python assets/cinematic/render_tunnel.py
       - name: Encode MP4 from rendered frames
