@@ -82,7 +82,7 @@ public class Iffs3DView extends GLSurfaceView {
             Matrix.multiplyMM(vp,0,proj,0,view,0);
             // Stadium, pitch and markings
             draw(0,-.35f,-5,24,.5f,42,.12f,.42f,.19f);
-            for(int i=0;i<12;i++)draw(-11+i*2,1.2f,-6,1.7f,2.4f,40,.12f,.18f,.22f);
+            // Low side stands stay outside the touchlines so they cannot cover the pitch.\n            draw(-11.2f,.65f,-5,.65f,1.3f,38,.22f,.25f,.3f);\n            draw(11.2f,.65f,-5,.65f,1.3f,38,.22f,.25f,.3f);
             draw(0,.01f,-5,20,.04f,38,.16f,.52f,.22f);
             draw(0,.04f,-5,20,.025f,.12f,1,1,1);
             draw(0,.04f,-5, .12f,.025f,38,1,1,1);
