@@ -21,6 +21,11 @@ public class MainActivity extends Activity {
     class IffsView extends View {
         private final Paint p = new Paint(3);
         private String screen = "menu";
+        private int formationIndex = 0, selectedPlayer = 0;
+        private final String[] formations = {"4-3-3", "4-2-3-1", "4-4-2"};
+        private final String[] playerNames = {"RAKA", "DION", "FARIS", "BIMA", "ALDI", "REZA", "NABIL", "ILHAM", "KEVIN", "FAJAR", "ARYA"};
+        private final int[] playerRatings = {89, 84, 86, 82, 85, 88, 87, 83, 90, 85, 88};
+        private final String[] playerPositions = {"GK", "RB", "CB", "CB", "LB", "CDM", "CM", "CM", "RW", "ST", "LW"};
         private long introStart = System.currentTimeMillis();
         private float px = 0.5f, py = 0.55f;
         private float joyX, joyY, joyBaseX, joyBaseY;
@@ -49,6 +54,7 @@ public class MainActivity extends Activity {
             else if (screen.equals("menu")) drawMenu(c,w,h);
             else if (screen.equals("settings")) drawSettings(c,w,h);
             else if (screen.equals("controls")) drawControls(c,w,h);
+            else if (screen.equals("squad")) drawSquad(c,w,h);
             else drawMatch(c,w,h);
         }
 
@@ -88,11 +94,12 @@ public class MainActivity extends Activity {
             c.drawRect(0,0,w,h,p); p.setShader(null);
             text(c,"IFFS",w/2,h*0.27f,h*0.19f,Color.WHITE,true);
             text(c,"INTERNATIONAL FAN FOOTBALL SIM",w/2,h*0.34f,h*0.035f,Color.rgb(183,220,205),true);
-            play.set(button(w/2,h*0.53f,w*0.34f,h*0.12f)); settings.set(button(w/2,h*0.69f,w*0.34f,h*0.12f)); controls.set(button(w/2,h*0.85f,w*0.34f,h*0.12f));
+            play.set(button(w/2,h*0.48f,w*0.34f,h*0.105f)); settings.set(button(w/2,h*0.62f,w*0.34f,h*0.10f)); controls.set(button(w/2,h*0.89f,w*0.34f,h*0.10f));
             round(c,play,Color.rgb(32,174,105)); round(c,settings,Color.rgb(27,54,68)); round(c,controls,Color.rgb(27,54,68));
-            text(c,"KICK OFF",w/2,h*0.545f,h*0.045f,Color.WHITE,true);
-            text(c,"SETTINGS",w/2,h*0.705f,h*0.04f,Color.WHITE,true);
-            text(c,"CONTROL GUIDE",w/2,h*0.865f,h*0.04f,Color.WHITE,true);
+            text(c,"KICK OFF",w/2,h*0.495f,h*0.04f,Color.WHITE,true);
+            text(c,"SETTINGS",w/2,h*0.635f,h*0.038f,Color.WHITE,true);
+            RectF squadButton=button(w/2,h*0.755f,w*0.34f,h*0.10f); round(c,squadButton,Color.rgb(28,105,75)); text(c,"SQUAD & FORMATION",w/2,h*0.77f,h*0.035f,Color.WHITE,true);
+            text(c,"CONTROL GUIDE",w/2,h*0.905f,h*0.035f,Color.WHITE,true);
             text(c,"BETA 0.1  •  ANDROID",w/2,h*0.97f,h*0.025f,Color.LTGRAY,false);
         }
 
@@ -103,6 +110,42 @@ public class MainActivity extends Activity {
             round(c,button(w/2,h*0.57f,w*0.55f*(playerSpeed/0.65f),h*0.08f),Color.rgb(34,180,112));
             text(c,String.format(java.util.Locale.US,"%.0f%%",playerSpeed/0.65f*100),w/2,h*0.69f,h*0.04f,Color.WHITE,true);
             back.set(button(w/2,h*0.86f,w*0.25f,h*0.11f)); round(c,back,Color.rgb(27,54,68)); text(c,"BACK",w/2,h*0.875f,h*0.04f,Color.WHITE,true);
+        }
+
+        private void drawSquad(Canvas c,float w,float h) {
+            c.drawColor(Color.rgb(7,17,27));
+            text(c,"TEAM MANAGEMENT",w*.5f,h*.09f,h*.065f,Color.WHITE,true);
+            text(c,"STARTING XI  •  IFFS UNITED",w*.5f,h*.16f,h*.027f,Color.rgb(160,205,185),true);
+            float left=w*.035f, top=h*.21f, right=w*.57f, bottom=h*.94f;
+            p.setColor(Color.rgb(20,105,61)); c.drawRoundRect(left,top,right,bottom,18,18,p);
+            p.setColor(Color.rgb(30,130,73)); for(int i=0;i<6;i+=2)c.drawRect(left,top+(bottom-top)*i/6f,right,top+(bottom-top)*(i+1)/6f,p);
+            p.setColor(Color.argb(190,255,255,255));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);
+            c.drawRect(left+12,top+12,right-12,bottom-12,p);c.drawLine((left+right)/2,top+12,(left+right)/2,bottom-12,p);c.drawCircle((left+right)/2,(top+bottom)/2,(right-left)*.12f,p);p.setStyle(Paint.Style.FILL);
+            float[][] pos;
+            if(formationIndex==0) pos=new float[][]{{.5f,.91f},{.18f,.72f},{.39f,.77f},{.61f,.77f},{.82f,.72f},{.34f,.55f},{.5f,.59f},{.66f,.55f},{.18f,.34f},{.5f,.27f},{.82f,.34f}};
+            else if(formationIndex==1) pos=new float[][]{{.5f,.91f},{.18f,.72f},{.39f,.77f},{.61f,.77f},{.82f,.72f},{.38f,.61f},{.62f,.61f},{.5f,.43f},{.2f,.32f},{.5f,.25f},{.8f,.32f}};
+            else pos=new float[][]{{.5f,.91f},{.18f,.72f},{.39f,.77f},{.61f,.77f},{.82f,.72f},{.2f,.52f},{.4f,.52f},{.6f,.52f},{.8f,.52f},{.37f,.29f},{.63f,.29f}};
+            for(int i=0;i<11;i++){
+                float x=left+pos[i][0]*(right-left), y=top+pos[i][1]*(bottom-top);
+                p.setColor(i==selectedPlayer?Color.rgb(255,190,55):Color.rgb(240,245,240));c.drawCircle(x,y,h*.026f,p);
+                p.setColor(Color.rgb(20,70,48));p.setTextSize(h*.022f);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);c.drawText(""+(i+1),x,y+h*.008f,p);
+            }
+            text(c,"FORMATION",w*.78f,h*.24f,h*.035f,Color.LTGRAY,true);
+            RectF prev=button(w*.65f,h*.30f,w*.07f,h*.075f), next=button(w*.91f,h*.30f,w*.07f,h*.075f);
+            round(c,prev,Color.rgb(34,57,69));round(c,next,Color.rgb(34,57,69));
+            text(c,"‹",w*.65f,h*.315f,h*.06f,Color.WHITE,true);text(c,"›",w*.91f,h*.315f,h*.06f,Color.WHITE,true);
+            text(c,formations[formationIndex],w*.78f,h*.315f,h*.045f,Color.rgb(90,225,155),true);
+            text(c,"PLAYER CARDS",w*.78f,h*.405f,h*.035f,Color.WHITE,true);
+            for(int i=0;i<6;i++){
+                int idx=(i+selectedPlayer)%11; float cy=h*(.49f+i*.073f);
+                RectF card=new RectF(w*.61f,cy-h*.029f,w*.96f,cy+h*.029f);
+                round(c,card,idx==selectedPlayer?Color.rgb(39,91,72):Color.rgb(24,39,51));
+                p.setColor(Color.rgb(215,180,85));c.drawRoundRect(w*.625f,cy-h*.022f,w*.665f,cy+h*.022f,5,5,p);
+                text(c,""+playerRatings[idx],w*.645f,cy+h*.009f,h*.022f,Color.rgb(12,27,22),true);
+                p.setTextAlign(Paint.Align.LEFT);text(c,playerPositions[idx]+"  "+playerNames[idx],w*.69f,cy+h*.009f,h*.025f,Color.WHITE,true);
+            }
+            text(c,"Tap a player marker or card to select",w*.78f,h*.965f,h*.021f,Color.LTGRAY,false);
+            back.set(new RectF(12,10,w*.12f,h*.105f));round(c,back,Color.rgb(27,54,68));text(c,"BACK",w*.06f+8,h*.075f,h*.026f,Color.WHITE,true);
         }
 
         private void drawControls(Canvas c,float w,float h) {
@@ -141,9 +184,16 @@ public class MainActivity extends Activity {
                     if(play.contains(x,y)){setContentView(new Iffs3DView(MainActivity.this));return true;}
                     else if(settings.contains(x,y))screen="settings";
                     else if(controls.contains(x,y))screen="controls";
+                    else if(y>h*.70f&&y<h*.82f)screen="squad";
                 } else if(screen.equals("settings")) {
                     if(back.contains(x,y))screen="menu"; else if(y>h*.48f&&y<h*.65f)playerSpeed=Math.max(.12f,Math.min(.65f,(x/w)*.65f));
                 } else if(screen.equals("controls")) { if(back.contains(x,y))screen="menu"; }
+                else if(screen.equals("squad")) {
+                    if(back.contains(x,y))screen="menu";
+                    else if(y>h*.255f&&y<h*.35f&&x>w*.60f)formationIndex=(formationIndex+(x>w*.78f?1:2))%3;
+                    else if(x>w*.60f&&y>h*.45f&&y<h*.91f)selectedPlayer=Math.max(0,Math.min(10,(int)((y/h-.46f)/.073f)));
+                    else if(x<w*.58f&&y>h*.20f)selectedPlayer=(selectedPlayer+1)%11;
+                }
                 else {
                     if(back.contains(x,y)){screen="menu";joyActive=false;}
                     else if(x<w*.3f&&y>h*.55f){joyActive=true;joyBaseX=x;joyBaseY=y;joyX=x;joyY=y;}
