@@ -156,7 +156,9 @@ for f,y in [(1,-5),(60,0),(120,8),(150,18)]:
  ball.location.y=y; ball.rotation_euler.x=(f-1)*.09
  ball.keyframe_insert(data_path='location',frame=f); ball.keyframe_insert(data_path='rotation_euler',frame=f)
 
-# Camera tracks the tunnel exit and reveals the pitch and crowd
+# Camera tracks the tunnel exit and reveals the pitch and crowd.
+# Imported generator scripts reuse the variable name `s`; restore the scene reference.
+s = bpy.context.scene
 bpy.ops.object.camera_add(location=(0,-13,3.0))
 cam=bpy.context.object; cam.name='IFFS tunnel stadium camera'; cam.data.lens=34; s.camera=cam
 cam.rotation_euler=(Vector((0,24,2.1))-cam.location).to_track_quat('-Z','Y').to_euler()
