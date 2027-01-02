@@ -148,7 +148,10 @@ bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
 ball.data.materials.append(ballwhite); bpy.ops.object.shade_smooth()
 for i in range(5):
  a=i*2*math.pi/5
- p=sphere('Ball black panel',(0,0,0),(.075,.012,.07),ballblack); p.parent=ball; p.location=(.18*math.cos(a),.18*math.sin(a),.03)
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,location=(0,0,0))
+ p=bpy.context.object; p.name='Ball black panel'; p.scale=(.075,.012,.07)
+ bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+ p.data.materials.append(ballblack); p.parent=ball; p.location=(.18*math.cos(a),.18*math.sin(a),.03)
 for f,y in [(1,-5),(60,0),(120,8),(150,18)]:
  ball.location.y=y; ball.rotation_euler.x=(f-1)*.09
  ball.keyframe_insert(data_path='location',frame=f); ball.keyframe_insert(data_path='rotation_euler',frame=f)
