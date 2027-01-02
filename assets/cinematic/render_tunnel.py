@@ -8,12 +8,12 @@ bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene
 engines=set(e.identifier for e in s.render.bl_rna.properties['engine'].enum_items)
 s.render.engine='BLENDER_EEVEE' if 'BLENDER_EEVEE' in engines else 'CYCLES'
-s.render.resolution_x=1280
-s.render.resolution_y=720
-s.render.resolution_percentage=100
+s.render.resolution_x=960
+s.render.resolution_y=540
+s.render.resolution_percentage=75
 s.render.fps=30
 s.frame_start=1
-s.frame_end=180
+s.frame_end=150
 s.world.color=(0.025,0.035,0.055)
 
 def mat(name,color,rough=.65,metal=0):
@@ -83,22 +83,22 @@ for yy in (11,67):
 # Grandstands with flat 2D billboard spectators, intentionally crowd-like and dense
 for side in (-1,1):
  xbase=side*30
- for row in range(12):
+ for row in range(9):
   x=xbase+side*row*.82
   z=1.1+row*.42
   cube('Stand terrace',(x,39,z),(1.0,57,.35),seat,.04)
-  for j in range(92):
-   y=11.5+j*.60+random.uniform(-.12,.12)
+  for j in range(65):
+   y=11.5+j*.84+random.uniform(-.12,.12)
    # flat spectator: body panel, head dot, seated lower panel
    shirtmat=random.choice(colors)
    sphere('Flat crowd head',(x,y,z+.48),(.13,.055,.13),skin)
    cube('Flat crowd torso',(x,y,z+.19),(.22,.09,.42),shirtmat,.025)
    cube('Flat crowd seat',(x,y,z-.03),(.24,.11,.12),shorts,.02)
 # end stand in distance
-for row in range(8):
+for row in range(6):
  z=1+row*.42
- for j in range(70):
-  x=-22+j*.64
+ for j in range(50):
+  x=-16+j*.65
   y=71+row*.65
   sphere('End stand crowd head',(x,y,z+.48),(.12,.055,.12),skin)
   cube('End stand crowd body',(x,y,z+.18),(.21,.09,.4),random.choice(colors),.02)
@@ -114,7 +114,7 @@ player_source=player_source.replace(
 exec(compile(player_source,'assets/player/generate_player.py','exec'))
 player_rig=bpy.data.objects['IFFS_Player_Rig']
 player_rig.location=(0,-6,0)
-for frame,y in [(1,-6),(60,-1),(120,7),(180,17)]:
+for frame,y in [(1,-6),(60,-1),(120,7),(150,17)]:
  player_rig.location.y=y
  player_rig.keyframe_insert(data_path='location',frame=frame)
 
@@ -149,7 +149,7 @@ ball.data.materials.append(ballwhite); bpy.ops.object.shade_smooth()
 for i in range(5):
  a=i*2*math.pi/5
  p=sphere('Ball black panel',(0,0,0),(.075,.012,.07),ballblack); p.parent=ball; p.location=(.18*math.cos(a),.18*math.sin(a),.03)
-for f,y in [(1,-5),(60,0),(120,8),(180,18)]:
+for f,y in [(1,-5),(60,0),(120,8),(150,18)]:
  ball.location.y=y; ball.rotation_euler.x=(f-1)*.09
  ball.keyframe_insert(data_path='location',frame=f); ball.keyframe_insert(data_path='rotation_euler',frame=f)
 
@@ -162,7 +162,7 @@ for frame, location, target in [
  (1, (0,-13,3.0), (0,8,2.0)),
  (60, (0,-7,4.0), (0,20,2.0)),
  (120, (0,4,6.5), (0,38,2.0)),
- (180, (0,14,8.0), (0,48,2.0))
+ (150, (0,14,8.0), (0,48,2.0))
 ]:
  cam.location=location
  cam.rotation_euler=(Vector(target)-cam.location).to_track_quat('-Z','Y').to_euler()
