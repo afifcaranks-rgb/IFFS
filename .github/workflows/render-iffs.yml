@@ -14,6 +14,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
       - name: Render stadium crowd and pitch
         run: blender -b -t 2 --python assets/cinematic/render_tunnel.py
+      - name: Encode MP4 from rendered frames
+        run: ffmpeg -y -framerate 30 -i output/frames/frame_%04d.png -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p output/IFFS-Stadium-Crowd.mp4
       - name: Verify MP4 output
         run: test -s output/IFFS-Stadium-Crowd.mp4
       - uses: actions/upload-artifact@v4
