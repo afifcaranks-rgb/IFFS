@@ -10,12 +10,77 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.net.Uri;
+import android.media.MediaPlayer;
+import android.widget.VideoView;
+import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        setContentView(new Iffs3DIntroView(this, () -> setContentView(new IffsView())));
+        playStartupLoadingVideo();
+    }
+
+    private void playStartupLoadingVideo() {
+        FrameLayout root = new FrameLayout(this);
+        VideoView video = new VideoView(this);
+        video.setLayoutParams(new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        video.setKeepScreenOn(true);
+        root.addView(video);
+        LoadingOverlay overlay = new LoadingOverlay();
+        root.addView(overlay, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        setContentView(root);
+        video.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.iffs_loading));
+        video.setOnPreparedListener(mp -> {
+            mp.setLooping(false);
+            video.start();
+            overlay.begin();
+        });
+        video.setOnCompletionListener(mp -> setContentView(new IffsView()));
+        video.setOnErrorListener((mp, what, extra) -> {
+            setContentView(new IffsView());
+            return true;
+        });
+    }
+
+    private class LoadingOverlay extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private long started;
+        private boolean active = false;
+        LoadingOverlay() { super(MainActivity.this); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        void begin() { started = System.currentTimeMillis(); active = true; invalidate(); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (!active) return;
+            float w = getWidth(), h = getHeight();
+            float progress = Math.min(1f, (System.currentTimeMillis() - started) / 5000f);
+            paint.setColor(Color.argb(155, 2, 10, 17));
+            canvas.drawRoundRect(w*.30f, h*.78f, w*.70f, h*.98f, 18, 18, paint);
+            paint.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(h*.055f);
+            paint.setColor(Color.WHITE);
+            canvas.drawText("IFFS", w*.5f, h*.845f, paint);
+            paint.setTextSize(h*.022f);
+            paint.setColor(Color.rgb(190,220,205));
+            canvas.drawText("PREPARING MATCHDAY", w*.5f, h*.885f, paint);
+            float left=w*.36f, right=w*.64f, top=h*.915f, bottom=h*.932f;
+            paint.setColor(Color.argb(100,255,255,255));
+            canvas.drawRoundRect(left,top,right,bottom,8,8,paint);
+            paint.setColor(Color.rgb(45,210,135));
+            canvas.drawRoundRect(left,top,left+(right-left)*progress,bottom,8,8,paint);
+            paint.setTextSize(h*.017f);
+            paint.setColor(Color.WHITE);
+            canvas.drawText((int)(progress*100)+"%",w*.5f,h*.963f,paint);
+            if (progress < 1f) postInvalidateDelayed(33);
+        }
     }
 
     class IffsView extends View {
