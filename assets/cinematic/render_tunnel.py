@@ -103,28 +103,43 @@ for row in range(8):
   sphere('End stand crowd head',(x,y,z+.48),(.12,.055,.12),skin)
   cube('End stand crowd body',(x,y,z+.18),(.21,.09,.4),random.choice(colors),.02)
 
-# Player, assembled as simple stylized 3D figure
-root=bpy.data.objects.new('IFFS Player Root',None); s.collection.objects.link(root)
-parts=[]
-def player_part(name,loc,scale,ma):
- o=sphere(name,(0,0,0),scale,ma); o.parent=root; o.location=loc; parts.append(o); return o
-player_part('Player torso',(0,0,1.85),(.48,.28,.68),jersey)
-player_part('Player head',(0,0,2.75),(.29,.29,.34),skin)
-player_part('Player hair',(0,-.015,2.98),(.3,.3,.17),hair)
-for side in (-1,1):
- player_part('Player shorts',(side*.22,0,1.15),(.27,.22,.3),shorts)
- player_part('Player leg',(side*.22,0,.63),(.14,.16,.55),skin)
- player_part('Player sock',(side*.22,.015,.28),(.15,.17,.28),socks)
- player_part('Player boot',(side*.22,.12,.09),(.16,.29,.12),boots)
- player_part('Player arm',(side*.58,0,1.9),(.14,.15,.48),skin)
- player_part('Player sleeve',(side*.49,0,2.15),(.19,.2,.25),jersey)
-root.location=(0,-6,0)
-for f,y in [(1,-6),(60,-1),(120,7),(180,17)]:
- root.location.y=y; root.keyframe_insert(data_path='location',frame=f)
-for o in parts:
- if o.name=='Player leg':
-  for f,a in [(1,-.22),(16,.22),(31,-.22),(46,.22),(61,-.22),(76,.22)]:
-   o.rotation_euler.x=a; o.keyframe_insert(data_path='rotation_euler',frame=f)
+# Import the actual rigged IFFS outfield player and goalkeeper models.
+# The player generator normally clears the scene; disable that step for this combined render.
+player_source=Path('assets/player/generate_player.py').read_text()
+player_source=player_source.replace(
+ "bpy.ops.object.select_all(action='SELECT')\nbpy.ops.object.delete(use_global=False)\n",
+ "# Scene retained: stadium and tunnel are already present.\n",
+ 1
+)
+exec(compile(player_source,'assets/player/generate_player.py','exec'))
+player_rig=bpy.data.objects['IFFS_Player_Rig']
+player_rig.location=(0,-6,0)
+for frame,y in [(1,-6),(60,-1),(120,7),(180,17)]:
+ player_rig.location.y=y
+ player_rig.keyframe_insert(data_path='location',frame=frame)
+
+exec(compile(Path('assets/player/generate_goalkeeper.py').read_text(),
+             'assets/player/generate_goalkeeper.py','exec'))
+keeper_rig=bpy.data.objects['IFFS_Goalkeeper_Rig']
+keeper_rig.location=(0,64.5,0)
+keeper_rig.rotation_euler.z=math.pi
+# Goalkeeper holds a ready stance, then makes a visible save motion near the end.
+bpy.context.view_layer.objects.active=keeper_rig
+bpy.ops.object.mode_set(mode='POSE')
+for pb in keeper_rig.pose.bones:
+ pb.rotation_mode='XYZ'
+for frame, pose in [
+ (1,{}),(85,{}),
+ (100,{'chest':(0,.22,-.12),'upper_arm.L':(-.7,0,.2),'upper_arm.R':(-.7,0,-.2)}),
+ (112,{'chest':(0,.48,-.2),'upper_arm.L':(-1.0,0,.3),'upper_arm.R':(-1.0,0,-.3),
+       'thigh.L':(-.35,0,0),'thigh.R':(.35,0,0)}),
+ (130,{})
+]:
+ for bone_name, rotation in pose.items():
+  pb=keeper_rig.pose.bones[bone_name]
+  pb.rotation_euler=rotation
+  pb.keyframe_insert(data_path='rotation_euler',frame=frame,group=bone_name)
+bpy.ops.object.mode_set(mode='OBJECT')
 
 # Ball rolling beside player
 ball=sphere('IFFS match ball',(.65,-5,.27),(.23,.23,.23),ballwhite)
