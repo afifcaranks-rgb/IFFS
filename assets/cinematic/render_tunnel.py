@@ -142,7 +142,10 @@ for frame, pose in [
 bpy.ops.object.mode_set(mode='OBJECT')
 
 # Ball rolling beside player
-ball=sphere('IFFS match ball',(.65,-5,.27),(.23,.23,.23),ballwhite)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=16,location=(.65,-5,.27))
+ball=bpy.context.object; ball.name='IFFS match ball'; ball.scale=(.23,.23,.23)
+bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+ball.data.materials.append(ballwhite); bpy.ops.object.shade_smooth()
 for i in range(5):
  a=i*2*math.pi/5
  p=sphere('Ball black panel',(0,0,0),(.075,.012,.07),ballblack); p.parent=ball; p.location=(.18*math.cos(a),.18*math.sin(a),.03)
