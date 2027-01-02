@@ -15,12 +15,12 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        setContentView(new IffsView());
+        setContentView(new Iffs3DIntroView(this, () -> setContentView(new IffsView())));
     }
 
     class IffsView extends View {
         private final Paint p = new Paint(3);
-        private String screen = "intro";
+        private String screen = "menu";
         private long introStart = System.currentTimeMillis();
         private float px = 0.5f, py = 0.55f;
         private float joyX, joyY, joyBaseX, joyBaseY;
