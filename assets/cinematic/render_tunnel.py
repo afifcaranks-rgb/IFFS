@@ -139,6 +139,17 @@ for f,y in [(1,-5),(60,0),(120,8),(180,18)]:
 bpy.ops.object.camera_add(location=(0,-13,3.0))
 cam=bpy.context.object; cam.name='IFFS tunnel stadium camera'; cam.data.lens=34; s.camera=cam
 cam.rotation_euler=(Vector((0,24,2.1))-cam.location).to_track_quat('-Z','Y').to_euler()
+# Smooth camera dolly: begin inside the tunnel, then rise to reveal the full stadium.
+for frame, location, target in [
+ (1, (0,-13,3.0), (0,8,2.0)),
+ (60, (0,-7,4.0), (0,20,2.0)),
+ (120, (0,4,6.5), (0,38,2.0)),
+ (180, (0,14,8.0), (0,48,2.0))
+]:
+ cam.location=location
+ cam.rotation_euler=(Vector(target)-cam.location).to_track_quat('-Z','Y').to_euler()
+ cam.keyframe_insert(data_path='location',frame=frame)
+ cam.keyframe_insert(data_path='rotation_euler',frame=frame)
 # Stadium daylight plus tunnel exit backlight
 sun_data=bpy.data.lights.new('Stadium sun','SUN'); sun_data.energy=2.0
 sun=bpy.data.objects.new('Stadium sun',sun_data); s.collection.objects.link(sun); sun.rotation_euler=(math.radians(25),math.radians(-20),math.radians(-25))
